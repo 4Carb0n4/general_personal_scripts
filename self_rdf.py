@@ -5,6 +5,8 @@ import argparse
 import MDAnalysis as mda
 from pathlib import Path
 from datetime import datetime
+
+from analyser_lib import XVGHeader
 from analyser_lib.PositionsReader import PositionsReader
 
 CACHE = 'mono_indices.npz'
@@ -31,9 +33,6 @@ def distance_counts_cuda_kernal(pos_a: np.ndarray, pos_b: np.ndarray,
         bin_index = int(dr / delta_bin)  # int向0取整，dr为正数向下
         if bin_index < counts.shape[0]:
             cuda.atomic.add(counts, bin_index, 1)
-
-
-
 
 
 class Orchestrator:
@@ -124,16 +123,13 @@ class Orchestrator:
 
     def get_position_data(self):
         u = mda.Universe(self.topol, self.trajectory)
-        # u.trajectory.add_transformations(unwrap(u.atoms))  #pbc unwrap
-
-        # box [frames, n_particles, 3]
 
         print("read started")
         if self.cache is not None:
-            PositionsReader.CACHE=self.cache
+            PositionsReader.CACHE = self.cache
         box = PositionsReader.get_box(u)
         pos_a = PositionsReader.get_positions(self.ref, u)
-        pos_b = PositionsReader.get_positions(self.sel, u) # if self.sel != self.ref else pos_a
+        pos_b = PositionsReader.get_positions(self.sel, u)  # if self.sel != self.ref else pos_a
         print("read done")
 
         return pos_a, pos_b, box
@@ -143,18 +139,18 @@ class Orchestrator:
         parser.add_argument_group('Neccessary arguments:')
         parser.add_argument('-p', '--topol', help='拓扑,.tpr/.top etc', type=str, required=True)
         parser.add_argument('-f', '--traj', help='轨迹,.xtc/.trr etc', required=True)
-        parser.add_argument('-ref',choices=PositionsReader.read_map.keys(),
+        parser.add_argument('-ref', choices=PositionsReader.read_map.keys(),
                             help=f"参考组", required=True)
         parser.add_argument('-sel', choices=PositionsReader.read_map.keys(),
                             help=f"计算组", required=True)
         parser.add_argument('-b', '--bin', help='bins 球差分半径,default=1 Å(ANG)',
                             default=1, type=float)
         parser.add_argument('-o', '--output', help='输出文件', default=None)
-        parser.add_argument('-u', '--usage',choices=['rdf','pho'],
-                            help='功能，计算rdf(-u rdf)或者数密度(-u pho)',default="rdf")
+        parser.add_argument('-u', '--usage', choices=['rdf', 'pho'],
+                            help='功能，计算rdf(-u rdf)或者数密度(-u pho)', default="rdf")
 
         parser.add_argument('-gpu_id', help='gpu', default=3, type=int)
-        parser.add_argument('--cache',help='mono indices cache',default=None)
+        parser.add_argument('--cache', help='mono indices cache', default=None,type=str)
         args = parser.parse_args()
 
         self.topol = Path(args.topol)
@@ -185,16 +181,14 @@ def main():
         raise NotImplementedError(f"Unsupported usage:{orch.usage}")
 
     out_name = orch.output or f"num_den{datetime.now().strftime('%Y%m%d_%H%M%S')}.xvg"
-    comments = (f"# generated on {datetime.now().strftime('%Y%m%d_%H%M%S')}\n"
-                f"# topol file {orch.topol.resolve()}\n"
-                f"# trajectory file {orch.trajectory.resolve()}\n"
-                f"# reference group {orch.ref}\n"
-                f"# calculation group {orch.sel}\n")
-    labels = (f'@ title "{orch.output.stem}"\n'
-              '@ xaxis label "radius (ANG)"\n'
-              '@ yaxis label "g(r)"\n'
-              '@ s1 legend "RDF"')
-    np.savetxt(out_name, data, header=comments + labels, comments='')
+    comments = [f"# generated on {datetime.now().strftime('%Y%m%d_%H%M%S')}",
+                f"# topol file {orch.topol.resolve()}",
+                f"# trajectory file {orch.trajectory.resolve()}",
+                f"# reference group {orch.ref}",
+                f"# calculation group {orch.sel}", ]
+    labels = XVGHeader.make_labels(title='rdf', xlabel='radius Å', ylabel='g(r)', legends=['RDF'])
+    np.savetxt(out_name, data,
+               header="\n".join(comments + labels), comments='')
 
 
 if __name__ == "__main__":

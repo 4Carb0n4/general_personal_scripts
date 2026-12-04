@@ -6,7 +6,7 @@ import math
 import numpy as np
 from numba import cuda
 
-from analyser_lib.PositionsReader import PositionsReader
+from analyser_lib.analyser_lib.PositionsReader import PositionsReader
 from VACF import get_args
 
 

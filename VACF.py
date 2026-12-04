@@ -8,7 +8,8 @@ import sys
 
 from tqdm import tqdm
 
-from analyser_lib.PositionsReader import PositionsReader
+from analyser_lib.analyser_lib.XVGHeader import make_labels
+from analyser_lib.analyser_lib.PositionsReader import PositionsReader
 
 
 def get_position_data(universe, ref, sel, end, cache=None):
@@ -235,8 +236,9 @@ def main():
         f"# cal group {args.cal}",
         f"# layer devision {args.radius}"
     ]
-    header_labels = ['@ xlabel time(ps)',
-                     '@ ylabel VACF']
+
+    header_labels = make_labels(xlabel="time(ps)", ylabel="VACF")
+
     for i, grp in enumerate(sort_result):
         print(f"Group {i} :{len(grp)}")
         water_number.append(len(grp))

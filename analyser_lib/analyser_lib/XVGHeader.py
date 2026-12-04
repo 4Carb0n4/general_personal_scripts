@@ -1,13 +1,13 @@
 
 def make_labels(
     *,
-    title: str = "unkown",
-    xlabel: str = "unkown",
-    ylabel: str = "unkown",
+    title: str = "unknown",
+    xlabel: str = "unknown",
+    ylabel: str = "unknown",
     legends: list[str] | None = None,
 ) -> list[str]:
     if legends is None:
-        legends = ["unkown"]
+        legends = ["unknown"]
 
     comments = [
         f'@    title "{title}"',

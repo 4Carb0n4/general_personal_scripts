@@ -5,11 +5,16 @@ import argparse
 from pathlib import Path
 from matplotlib.ticker import AutoMinorLocator
 
+
 def get_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument('-i','--input', nargs='+', type=str, help='输入文件地址')
-    parser.add_argument('-s', '--save', default=False, type=bool)
-    parser.add_argument('--style',default=None)
+    parser.add_argument('-i', '--input', nargs='+', type=str, help='输入文件地址')
+    parser.add_argument('-s', '--save', default=False, action="store_true")
+    parser.add_argument('-p','--plot',help='图样式',type=str,default='plot')
+    parser.add_argument('--style', default=None)
+    parser.add_argument('-o', type=str)
+    parser.add_argument('--xlim',default=None,type=str)
+    parser.add_argument('--ylim',default=None,type=str)
     args = parser.parse_args()
     return args
 
@@ -43,7 +48,7 @@ def get_data(input_path: Path):
         return number_data, out_labels
 
 
-def paint(number_data: np.ndarray, labels: dict,output_dir:Path, save:bool=False,):
+def paint(number_data: np.ndarray, labels: dict,plot :str ):
     pic_counts = number_data.shape[1] - 1
     n_cols = 2 if pic_counts >= 2 else 1
     n_rows = int(np.ceil((number_data.shape[1] - 1) / 2))
@@ -55,9 +60,10 @@ def paint(number_data: np.ndarray, labels: dict,output_dir:Path, save:bool=False
         layout="constrained",
     )
     axs = axs.flat
-
     for i in range(pic_counts):
-        axs[i].plot(number_data[:, 0], number_data[:, 1 + i], label=labels["legends"][i])
+        plot_way = getattr(axs[i],plot)
+        plot_way(number_data[:, 0], number_data[:, 1 + i],
+                    label=labels["legends"][i],marker='o',markersize=5)
         axs[i].set_xlabel(labels["x_label"][0])
         if (i + 1) <= len(labels["y_label"]):
             axs[i].set_ylabel(labels["y_label"][i])
@@ -69,23 +75,49 @@ def paint(number_data: np.ndarray, labels: dict,output_dir:Path, save:bool=False
     if len(axs) == 1 and labels["title"] is not None:
         fig.suptitle(labels["title"][0])
 
-    if save:
-        save_dir = output_dir.parent / output_dir.stem
-        plt.savefig(f"{save_dir}.png", dpi=500)
+    return fig, axs
 
+def get_params(*, xlim: str, ylim: str):
+    def get_lim(lim):
+        if lim is None:
+            return (None, None)
+        parts = lim.split(",")
+        if len(parts) == 1:
+            parts.append('')
+        parts = tuple(float(i) if i != '' else None for i in parts)
+        return parts
+
+    params =  {"xlim": get_lim(xlim), "ylim": get_lim(ylim)}
+    return params
+
+def fig_setting(fig,axs,params:dict):
+    for i_ax in axs:
+        i_ax.set_xlim(params["xlim"])
+        i_ax.set_ylim(params["ylim"])
 
 def main():
     args = get_args()
+
     if args.style is not None:
         plt.style.use(args.style)
+
     for f in args.input:
         f = Path(f)
         number_data, labels = get_data(f)
-        paint(number_data, labels, f,save=args.save)
+
+        out_dir = Path(args.o or f)
+        fig, axs = paint(number_data, labels,args.plot)
+        params = get_params(xlim=args.xlim,ylim=args.ylim)
+        fig_setting(fig, axs,params)
+
+        if args.save:
+            fig.savefig(out_dir, dpi=500)
+
     if not args.save:
         plt.show()
     else:
         print("Saved")
+
 
 if __name__ == "__main__":
     main()
