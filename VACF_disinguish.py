@@ -6,7 +6,7 @@ import math
 import numpy as np
 from numba import cuda
 
-from PositionsReader import PositionsReader
+from analyser_lib.PositionsReader import PositionsReader
 from VACF import get_args
 
 
@@ -131,7 +131,7 @@ output_dir.parent.mkdir(parents=True, exist_ok=True)
 
 data = np.arange(0, total_frames) * u.trajectory.dt
 
-header_commnents = [
+header_comments = [
     f"# stay atoms VACF",
     f"# ref group{args.ref}",
     f"# sel group{args.sel}",
@@ -153,10 +153,10 @@ for grp_id in range(total_layers):
     atoms_indies = np.all(stay, axis=0)  # bool index
     vacf = ACF_self(atom_y_velo[:, atoms_indies, :])
     data = np.column_stack((data, vacf))
-    header_commnents.append(f"# layer {grp_id} stay atoms {np.count_nonzero(atoms_indies)}")
+    header_comments.append(f"# layer {grp_id} stay atoms {np.count_nonzero(atoms_indies)}")
     header_labels.append(f'@ s{grp_id} legend  "layer_{grp_id}"')
 
-header = "\n".join(header_commnents + header_labels)
+header = "\n".join(header_comments + header_labels)
 np.savetxt(f"{output_dir.parent}/{output_dir.stem}.xvg",
            data,
            header=header,

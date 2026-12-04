@@ -3,11 +3,9 @@ from numba import cuda
 import math
 import argparse
 import MDAnalysis as mda
-from MDAnalysis.transformations import unwrap
 from pathlib import Path
 from datetime import datetime
-from tqdm import tqdm
-from PositionsReader import PositionsReader
+from analyser_lib.PositionsReader import PositionsReader
 
 CACHE = 'mono_indices.npz'
 
@@ -48,6 +46,7 @@ class Orchestrator:
         self.usage = None
         self.output = None
         self.gpu_id = None
+        self.cache = None
 
     @staticmethod
     def distance_counts_shell(pos_a, pos_b, box_l, delta_bin, bin_numbers):
@@ -130,6 +129,8 @@ class Orchestrator:
         # box [frames, n_particles, 3]
 
         print("read started")
+        if self.cache is not None:
+            PositionsReader.CACHE=self.cache
         box = PositionsReader.get_box(u)
         pos_a = PositionsReader.get_positions(self.ref, u)
         pos_b = PositionsReader.get_positions(self.sel, u) # if self.sel != self.ref else pos_a
@@ -153,6 +154,7 @@ class Orchestrator:
                             help='功能，计算rdf(-u rdf)或者数密度(-u pho)',default="rdf")
 
         parser.add_argument('-gpu_id', help='gpu', default=3, type=int)
+        parser.add_argument('--cache',help='mono indices cache',default=None)
         args = parser.parse_args()
 
         self.topol = Path(args.topol)
@@ -163,6 +165,7 @@ class Orchestrator:
         self.usage = args.usage
         self.output = Path(args.output)
         self.gpu_id = args.gpu_id
+        self.cache = args.cache
 
         return args
 

@@ -8,12 +8,13 @@ import sys
 
 from tqdm import tqdm
 
-from PositionsReader import PositionsReader
+from analyser_lib.PositionsReader import PositionsReader
 
 
-def get_position_data(universe, ref, sel, end, cache):
+def get_position_data(universe, ref, sel, end, cache=None):
     print("read started")
-    PositionsReader.CACHE = cache
+    if cache is not None:
+        PositionsReader.CACHE = cache
     pos_a = PositionsReader.get_positions(ref, universe, end=end)
     pos_b = PositionsReader.get_positions(sel, universe, end=end)
     print("read done")
@@ -196,7 +197,7 @@ def main():
     traj1 = Path(args.trajectory)
     u = mda.Universe(str(top1), str(traj1))
 
-    atom_x, atom_y = get_position_data(u, args.ref, args.sel, args.end, args.cache)
+    atom_x, atom_y = get_position_data(u, args.ref, args.sel, args.end, cache=args.cache)
     total_frames = atom_x.shape[0]
 
     r_divide = tuple([float(i) for i in args.radius.split(',')])
