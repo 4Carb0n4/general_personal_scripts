@@ -6,7 +6,7 @@ from operator import itemgetter
 class DirectoryIterator:
     """Generate paths for systems, steps, and optional substeps."""
 
-    def __init__(self, root:str|Path, systems:list, steps:dict):
+    def __init__(self, root:str|Path, systems:list[str], steps:dict[str, list[str]|None]):
         """Configure the directory layout.
 
         Args:

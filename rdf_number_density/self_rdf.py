@@ -14,7 +14,7 @@ CACHE = 'mono_indices.npz'
 
 @cuda.jit
 def distance_counts_cuda_kernal(pos_a: np.ndarray, pos_b: np.ndarray,
-                                box_l: np.ndarray, counts, delta_bin):
+                                box_l: np.ndarray, counts:np.ndarray, delta_bin):
     i, j = cuda.grid(2)
     if i >= pos_a.shape[1] or j >= pos_b.shape[1]:
         return

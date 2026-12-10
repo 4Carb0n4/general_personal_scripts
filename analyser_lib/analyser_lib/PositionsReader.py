@@ -5,6 +5,7 @@ from tqdm import tqdm
 import math
 from numpy import float32
 
+
 class PositionsReader:
     read_map = {
         'mono_com': 'get_mono_com',
@@ -44,7 +45,7 @@ class PositionsReader:
 
     @staticmethod
     def get_mono_com(u: mda.Universe, read_interval=None, start=None, end=None):
-
+        print("Warning: the trajectory first must be unwrapped")
         cache_file = Path(PositionsReader.CACHE)
 
         if cache_file.is_file():
@@ -85,9 +86,10 @@ class PositionsReader:
 
     @staticmethod
     def get_solvation_com(u: mda.Universe, read_interval=None, start=None, end=None):
+        print("Warning: the trajectory first must be unwrapped")
         solvation = u.select_atoms('resname SOL')
         total_f = len(u.trajectory[start:end:read_interval])
-        position = np.empty((total_f, len(solvation.residues), 3),dtype=float32)
+        position = np.empty((total_f, len(solvation.residues), 3), dtype=float32)
         for i, _ts in enumerate(tqdm(u.trajectory[start:end:read_interval])):
             frame_idx = i
             position[frame_idx, :, :] = solvation.center_of_mass(compound='residues')
@@ -107,7 +109,7 @@ class PositionsReader:
     def get_solvation_hydrogen(u: mda.Universe, read_interval=None, start=None, end=None):
         hydro = u.select_atoms('resname SOL and name H*')
         total_f = len(u.trajectory[start:end:read_interval])
-        position = np.empty((total_f, len(hydro), 3),dtype=float32)
+        position = np.empty((total_f, len(hydro), 3), dtype=float32)
         for i, ts in enumerate(tqdm(u.trajectory[start:end:read_interval])):
             frame_idx = i
             position[frame_idx, :, :] = hydro.positions
