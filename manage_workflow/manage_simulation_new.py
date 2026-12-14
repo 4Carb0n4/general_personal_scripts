@@ -17,12 +17,17 @@ MDP_DIR = Path("/home1/ldk/works/hydrogels/aa_gmx/mdp")
 
 GPU_ID = 2
 
-# ===
+# ======
 MAX_WARNINGS = 1
 NTMPI = 1
 NTOMP = 6
-
-
+# ======
+GPU_AFFINITY = {
+    0: ("0-5", 0),
+    1: ("6-11", 0),
+    2: ("12-17", 1),
+    3: ("18-23", 1),
+}
 # ----------------------------------
 
 
@@ -78,7 +83,7 @@ def gmx_grompp(mdp, gro, cpt, top, output):
     sp.run(command, check=True, cwd=output)
 
 
-def gmx_mdrun(output):
+def gmx_mdrun(output:Path,):
     command = [
         "gmx", "mdrun",
         "-s", str(output / "topol.tpr"),
@@ -88,9 +93,18 @@ def gmx_mdrun(output):
     ]
 
     if GPU_ID is not None:
+        cpu_list, numa_node = GPU_AFFINITY[GPU_ID]
+
+        command = [
+            "numactl",
+            f"--physcpubind={cpu_list}",
+            f"--preferred={numa_node}",
+        ] + command
+
         command.extend([
             "-gpu_id", str(GPU_ID),
             "-nb", "gpu",
+            "-pin", "off",
         ])
 
     sp.run(command, check=True, cwd=output)

@@ -8,8 +8,8 @@ import sys
 
 from tqdm import tqdm
 
-from analyser_lib.analyser_lib.XVGHeader import make_labels
-from analyser_lib.analyser_lib.PositionsReader import PositionsReader
+from analyser_lib.XVGHeader import make_labels
+from analyser_lib.PositionsReader import PositionsReader
 
 
 def get_position_data(universe, ref, sel, end, cache=None):
@@ -234,10 +234,10 @@ def main():
         f"# ref group {args.ref}",
         f"# sel group {args.sel}",
         f"# cal group {args.cal}",
-        f"# layer devision {args.radius}"
+        f"# layer division {args.radius}"
     ]
 
-    header_labels = make_labels(xlabel="time(ps)", ylabel="VACF")
+    header_labels = make_labels(xlabel="time(ps)", ylabel="VACF")[0:3]
 
     for i, grp in enumerate(sort_result):
         print(f"Group {i} :{len(grp)}")
@@ -247,7 +247,7 @@ def main():
     for grp_id, atoms_indies in enumerate(sort_result):
         vacf = ACF_self(atom_y_velo[:, atoms_indies, :])
         data = np.column_stack((data, vacf))
-        header_comments.append(f"# layer 0 {len(atoms_indies)}")
+        header_comments.append(f"# layer {grp_id} regular atoms {len(atoms_indies)}")
         header_labels.append(f'@ s{grp_id} legend  "water layer_{grp_id}"')
 
     header = "\n".join(header_comments + header_labels)
